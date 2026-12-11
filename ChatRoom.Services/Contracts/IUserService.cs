@@ -6,6 +6,12 @@ namespace ChatRoom.Services.Contracts
 {
     public interface IUserService
     {
-        // Add methods here
+        Task<UserFormModel> GetUsersToAddAsync(int chatRoomId);
+
+        Task<UserFormModel> GetUsersToRemoveAsync(int chatRoomId);
+
+        Task<bool> AddUserToRoomAsync(int chatRoomId, string userId);
+
+        Task<bool> RemoveUserFromRoomAsync(int chatRoomId, string userId);
     }
 }

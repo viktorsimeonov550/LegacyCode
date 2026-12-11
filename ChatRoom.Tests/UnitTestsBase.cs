@@ -17,6 +17,9 @@ namespace ChatRoom.Tests
             this.testDb = new TestDb();
             this.dbContext = testDb.CreateDbContext();
         }
+
+        [TearDown]
+        public void TearDownBase()
+            => this.dbContext.Dispose();
     }
 }
-

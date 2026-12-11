@@ -1,39 +1,25 @@
 # ChatRoom Legacy Code Exam
 
-Starter project for a Software Engineering exam on maintaining legacy code.
-The source is taken from the supplied SoftUni exam skeleton. This repository
-contains the starting point, not a completed solution.
+**Student:** Viktor Simeonov  
+**Class:** _(to be filled in)_
 
-Read the [exam instructions](docs/05.Working-with-Legacy-Code-Exam.docx).
+Solution of the SoftUni "Working with Legacy Code" exam. The assignment is in
+[docs](docs/05.Working-with-Legacy-Code-Exam.docx); the starter project is
+<https://github.com/Nik-Sun/ChatRoom-Legacy-Code-Exam>.
 
-## Get your own working copy
+## Requirements and database setup
 
-1. Fork [this repository](https://github.com/Nik-Sun/ChatRoom-Legacy-Code-Exam)
-   to your GitHub account.
-2. Clone your fork to your computer and open `ChatRoom.sln`.
-3. Keep your changes in your own repository and submit its GitHub URL.
+- .NET 10 SDK (built and tested with 10.0.401).
+- SQL Server Express LocalDB on Windows. The connection string is
+  `DefaultConnection` in `ChatRoom.WebApp/appsettings.json`; change it to use
+  another SQL Server instance. The database is created and seeded on first use
+  (`EnsureCreated`, no migrations). If an old `ChatRoom` database already exists,
+  it is not recreated; drop it to get fresh seed data.
+- Tests use EF Core InMemory and need no SQL Server.
 
-## Starting point and environment
+## Run and test
 
-- The five projects currently target **.NET 6**. Upgrading all of them to
-  **.NET 10 LTS** is part of the exam and has not been done for you.
-- Install the .NET 10 SDK and an IDE that supports it, or use the .NET CLI.
-- The web application uses SQL Server. Its default connection string targets
-  SQL Server Express LocalDB on Windows; configure a local SQL Server instance
-  if you use a different environment.
-- Tests have an Entity Framework Core InMemory setup in
-  `ChatRoom.Tests.Common`. They must not require a running SQL Server instance.
-- Service interfaces, service implementations and test bodies are incomplete.
-  Some service files refer to model namespaces that are not yet present.
-  Completing the model organization, project references and namespaces is
-  part of extracting the service layer.
-- The initial Entity Framework Core package versions are inconsistent between
-  projects. Align compatible versions during the upgrade.
-- Make database operations asynchronous where appropriate and complete the
-  room-owner functionality for adding and removing members.
-
-After completing the required upgrade and project changes, verify from the
-solution directory:
+From the solution directory:
 
 ```text
 dotnet restore ChatRoom.sln
@@ -42,16 +28,48 @@ dotnet test ChatRoom.sln
 dotnet run --project ChatRoom.WebApp
 ```
 
-Use the development URL printed by the application. The supplied launch
-profile uses `https://localhost:13369` and `http://localhost:13370`.
+The app listens on `https://localhost:13369` and `http://localhost:13370`.
+If the browser rejects the certificate, run `dotnet dev-certs https --trust`.
+
+## What changed
+
+**Upgrade to .NET 10**
+- All five projects target `net10.0`.
+- EF Core, SQL Server, InMemory and Identity packages aligned to 10.0.16.
+- Test packages: Microsoft.NET.Test.Sdk 18.13.0, NUnit 4.6.1,
+  NUnit3TestAdapter 6.4.0, NUnit.Analyzers 4.15.0, coverlet.collector 10.1.1.
+- Removed obsolete or unused packages: Microsoft.AspNetCore.Identity 2.2.0,
+  Razor.RuntimeCompilation, CodeGeneration.Design and Moq.
+
+**Refactoring**
+- Database access moved from the controllers into services behind interfaces,
+  registered with dependency injection; all of it is asynchronous.
+- View and form models moved to `ChatRoom.Services/Models`.
+- A new room and its owner membership are saved in one `SaveChanges`.
+
+**Room membership**
+- The owner can add and remove users. Non-owners get 401, a missing room 404,
+  duplicate or invalid requests 400.
+- The owner cannot be removed from their own room.
+
+**Fixes to existing behaviour**
+- Only room members can post messages (before, any logged-in user could post
+  to any room, and a missing room caused a server error).
+- Anti-forgery tokens are validated on all POST actions.
+- The room page no longer throws a script error when there are no messages.
+
+## Known limitations
+
+- The seeded demo accounts have passwords equal to their usernames, and login
+  has no lockout. Suitable for a demo only.
+- EF Core caches the model per context type, so the `seedDb` flag of
+  `ApplicationDbContext` takes effect only for the first instance in a process.
+- Two simultaneous identical "add user" requests can make the second fail with a
+  database key error (no duplicate is stored).
 
 ## Application overview
 
 ChatRoom provides registration, login, chat rooms, room membership and messages.
-The existing controllers contain database operations and business logic that
-must be extracted into services. The exam also requires completing room-owner
-actions for adding and removing members.
-
 The supplied seed contains these demonstration accounts, with the username
 also used as the password:
 
@@ -60,16 +78,6 @@ also used as the password:
 | guest | guest |
 | guest2 | guest2 |
 | maria | maria |
-
-## Submission
-
-Submit the URL of your own GitHub repository containing the complete solution,
-implemented tests and updated README. Include your name and class, required
-SDK version, local database setup, run/test instructions and a short description
-of your changes in the README. Ensure the teacher can access the repository.
-
-Do not commit build outputs, IDE caches, database files or personal credentials.
-Passing empty test methods does not meet the testing requirement.
 
 ## Source
 
